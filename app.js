@@ -42,6 +42,27 @@
             frame.contentWindow.postMessage({ type: 'dma-app-focus' }, base.replace(/\/$/, ''));
         }
     };
+    const saveFile = (name, text) => {
+        const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    window.addEventListener('message', (event) => {
+        const { type, name, text } = event.data || {};
+        if (event.origin !== base.replace(/\/$/, '') || event.source !== frame.contentWindow || type !== 'dma-app-download') {
+            return;
+        }
+        if (typeof name !== 'string' || typeof text !== 'string' || !/^[\w.-]{1,100}\.txt$/.test(name) || text.length > 2e6) {
+            return;
+        }
+        saveFile(name, text);
+        event.source.postMessage({ type: 'dma-app-download-done', name }, event.origin);
+    });
     window.addEventListener('focus', notifyFocus);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
